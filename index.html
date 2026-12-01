@@ -286,7 +286,7 @@ body.locked #auth-ov{display:flex} body.locked #app{visibility:hidden}
       <div id="cloud-st" class="cloud-st">Conectando&hellip;</div>
       <button class="btn bs bsm" id="btn-logout" style="width:100%;justify-content:center;font-size:11px;padding:5px 6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.15)">&#128682; Sair</button></div>
     <div style="margin-bottom:8px" id="sb-mode">Dados salvos no navegador &middot; v3.0</div>
-    <div style="margin-bottom:8px;font-size:10px;color:rgba(255,255,255,.35)" id="sb-ver">Versão 30/11/2026 · 16:45</div>
+    <div style="margin-bottom:8px;font-size:10px;color:rgba(255,255,255,.35)" id="sb-ver">Versão 01/12/2026 · 18:15</div>
     <div style="display:flex;gap:6px">
       <button class="btn bs bsm" onclick="exportDB()" style="flex:1;justify-content:center;font-size:11px;padding:5px 6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.15)" title="Baixar backup JSON">&#128190; Exportar</button>
       <label style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 6px;border-radius:var(--rs);font-size:11px;font-weight:500;cursor:pointer;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.15);white-space:nowrap" title="Restaurar backup JSON">&#128229; Importar<input type="file" accept=".json" style="display:none;width:auto" onchange="importDB(this)"></label>
@@ -4577,7 +4577,7 @@ function renderCad() {
   var html=cadSearchHtml()
     +(isFunc&&!gAux('funcoes').length?'<div class="alert ai" style="margin-bottom:10px">Cadastre primeiro as Funções para relacionar aos funcionários.</div>':'')
     +'<div class="card"><div class="tw"><table><thead><tr><th>Nome</th>'
-    +(isArq?'<th>Tipo</th><th>Telefone</th><th>E-mail</th><th>Comissão %</th>':'')
+    +(isArq?'<th>Tipo</th><th>Telefone</th><th>E-mail</th><th>Comissão %</th><th>Observação</th>':'')
     +(hasDesc?'<th>Descricao</th>':'')
     +(isMod?'<th>Preço</th><th>Preço promoção</th>':'')
     +(isCatOp?'<th>Centro de Custo</th>':'')
@@ -4587,7 +4587,7 @@ function renderCad() {
   if(items.length){
     items.forEach(function(a){
       html+='<tr><td style="font-weight:500">'+a.name+'</td>'
-        +(isArq?'<td>'+(a.tipo?'<span class="badge bb">'+escA(a.tipo)+'</span>':'<span style="color:var(--tx3)">—</span>')+'</td><td>'+(a.phone||'-')+'</td><td>'+(a.email||'-')+'</td><td>'+(a.commission||0)+'%</td>':'')
+        +(isArq?'<td>'+(a.tipo?'<span class="badge bb">'+escA(a.tipo)+'</span>':'<span style="color:var(--tx3)">—</span>')+'</td><td>'+(a.phone||'-')+'</td><td>'+(a.email||'-')+'</td><td>'+(a.commission||0)+'%</td><td style="font-size:12px;color:var(--tx2);max-width:280px;white-space:pre-wrap">'+(a.obs?escA(a.obs):'<span style="color:var(--tx3)">—</span>')+'</td>':'')
         +(hasDesc?'<td style="color:var(--tx2)">'+(a.desc||'-')+'</td>':'')
         +(isMod?'<td class="money">'+fmtPr(a.preco)+'</td><td class="money">'+fmtPr(a.precoPromo)+'</td>':'')
         +(isCatOp?'<td>'+auxN('centrosCusto',a.ccId)+'</td>':'')
@@ -4659,7 +4659,8 @@ function openAuxM(key, id) {
     +PARC_TIPOS.map(function(t){ return '<label style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--tx);cursor:pointer"><input type="radio" name="ax-ptipo" value="'+t+'" style="width:auto"'+(item&&item.tipo===t?' checked':'')+'> '+t+'</label>'; }).join('')+'</div></div>'
     +'<div class="fg"><label>Telefone</label><input id="ax-phone" type="text" value="'+(item&&item.phone?item.phone:'')+'"></div>'
     +'<div class="fg"><label>E-mail</label><input id="ax-email" type="email" value="'+(item&&item.email?item.email:'')+'"></div>'
-    +'<div class="fg"><label>Comissao (%)</label><input id="ax-comm" type="number" value="'+(item&&item.commission?item.commission:0)+'" min="0" max="100" step="0.1"></div>';
+    +'<div class="fg"><label>Comissao (%)</label><input id="ax-comm" type="number" value="'+(item&&item.commission?item.commission:0)+'" min="0" max="100" step="0.1"></div>'
+    +'<div class="fg s2"><label>Observação</label><textarea id="ax-obs" rows="3" placeholder="Anotações sobre o parceiro (opcional)">'+escA(item&&item.obs?item.obs:'')+'</textarea></div>';
   if(isCatOp) {
     var ccOpts='<option value="">Sem centro de custo</option>'+gAux('centrosCusto').filter(function(a){return a.active;}).map(function(a){return '<option value="'+a.id+'"'+(item&&item.ccId===a.id?' selected':'')+'>'+a.name+'</option>';}).join('');
     html+='<div class="fg s2"><label>Centro de Custo</label><select id="ax-cc">'+ccOpts+'</select></div>';
@@ -4772,7 +4773,7 @@ function saveAux() {
   var hasDesc=['modelos','revestimentos','tipologias','centrosCusto'].indexOf(key)>=0;
   var data={name:name,active:true};
   if(hasDesc)data.desc=(G('ax-desc')||{value:''}).value;
-  if(isArq){var pt=document.querySelector('input[name="ax-ptipo"]:checked'); data.tipo=pt?pt.value:''; data.phone=(G('ax-phone')||{value:''}).value;data.email=(G('ax-email')||{value:''}).value;data.commission=parseFloat((G('ax-comm')||{value:0}).value)||0;}
+  if(isArq){var pt=document.querySelector('input[name="ax-ptipo"]:checked'); data.tipo=pt?pt.value:''; data.phone=(G('ax-phone')||{value:''}).value;data.email=(G('ax-email')||{value:''}).value;data.commission=parseFloat((G('ax-comm')||{value:0}).value)||0;data.obs=((G('ax-obs')||{value:''}).value||'').trim();}
   if(isCatOp)data.ccId=(G('ax-cc')||{value:''}).value;
   if(key==='modelos'){ var mp=G('ax-mpreco').value, mq=G('ax-mpromo').value; data.preco=mp===''?'':(parseFloat(mp)||0); data.precoPromo=mq===''?'':(parseFloat(mq)||0); }
   if(isFunc){ data.funcaoId=(G('ax-funcao')||{value:''}).value; data.vendedorId=(G('ax-vendlink')||{value:''}).value; if(!data.funcaoId){ showToast('Selecione a função'); return; } }
