@@ -286,7 +286,7 @@ body.locked #auth-ov{display:flex} body.locked #app{visibility:hidden}
       <div id="cloud-st" class="cloud-st">Conectando&hellip;</div>
       <button class="btn bs bsm" id="btn-logout" style="width:100%;justify-content:center;font-size:11px;padding:5px 6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.15)">&#128682; Sair</button></div>
     <div style="margin-bottom:8px" id="sb-mode">Dados salvos no navegador &middot; v3.0</div>
-    <div style="margin-bottom:8px;font-size:10px;color:rgba(255,255,255,.35)" id="sb-ver">Versão 01/12/2026 · 18:15</div>
+    <div style="margin-bottom:8px;font-size:10px;color:rgba(255,255,255,.35)" id="sb-ver">Versão 01/12/2026 · 18:30</div>
     <div style="display:flex;gap:6px">
       <button class="btn bs bsm" onclick="exportDB()" style="flex:1;justify-content:center;font-size:11px;padding:5px 6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.15)" title="Baixar backup JSON">&#128190; Exportar</button>
       <label style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 6px;border-radius:var(--rs);font-size:11px;font-weight:500;cursor:pointer;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.15);white-space:nowrap" title="Restaurar backup JSON">&#128229; Importar<input type="file" accept=".json" style="display:none;width:auto" onchange="importDB(this)"></label>
@@ -1351,6 +1351,13 @@ if (!db.aux.itensDespesa) db.aux.itensDespesa = [];
     mn.parcelas = mn.parcelas.filter(function(p){ return last[manutKey(p)]===p; });
   });
   db.seeds.manutCleanV1 = true;
+  localStorage.setItem(DBK, JSON.stringify(db)); localStorage.setItem('agp2_dirty','1');
+})();
+(function nfDatasV1(){
+  if (!db.seeds) db.seeds = {};
+  if (db.seeds.nfDatasV1) return;
+  try { nfSyncAll(); } catch (err) { console.error(err); return; }
+  db.seeds.nfDatasV1 = true;
   localStorage.setItem(DBK, JSON.stringify(db)); localStorage.setItem('agp2_dirty','1');
 })();
 (function expIds(){
@@ -3889,7 +3896,9 @@ function nfLinkMap(skipNfId){
     }); });
   return L;
 }
-function nfClearExp(e, restore){
+function nfClearExp(e, restore, isCli){
+  if(restore && e.dataPrev!==undefined){ if(isCli) e.data=e.dataPrev; else e.venc=e.dataPrev; }
+  delete e.dataPrev;
   if(restore && e.valorPrev!==undefined){ e.valor=e.valorPrev; if(e.qtd!==undefined){ var q=parseFloat(e.qtd)||1; e.unit=r2(e.valor/q); } }
   if(restore && e.stPrev!==undefined){ e.status=e.stPrev; e.def=e.defPrev||''; }
   delete e.valorPrev; delete e.stPrev; delete e.defPrev; delete e.nfFull; delete e.nfCov; delete e.nfNums; delete e.nfLink;
@@ -3899,8 +3908,8 @@ function nfSyncAll(){
   var L=nfLinkMap(null);
   var each=function(e, isCli){
     var l=e.id && L[e.id];
-    if(!l){ if(e.nfLink) nfClearExp(e,true); return; }
-    if(!l.full && e.valorPrev!==undefined) nfClearExp(e,true);
+    if(!l){ if(e.nfLink) nfClearExp(e,true,isCli); return; }
+    if(!l.full && e.valorPrev!==undefined) nfClearExp(e,true,isCli);
     e.nfLink=true; e.nfCov=r2(l.sum); e.nfNums=l.nums.join(', ');
     if(l.full){
       if(e.valorPrev===undefined){ e.valorPrev=parseFloat(e.valor)||0; e.stPrev=e.status||'PREVISTO'; e.defPrev=e.def||''; }
@@ -3909,6 +3918,12 @@ function nfSyncAll(){
       var allPaid=l.nfs.every(nfPaid);
       if(allPaid){ var md=''; l.nfs.forEach(function(nf){ (nf.parcelas||[]).forEach(function(p){ if((p.def||'')>md) md=p.def||''; }); }); e.status='REALIZADO'; e.def=md; }
       else { e.status='LANCADO'; e.def=''; }
+      // Data da despesa = data de pagamento da NF (último vencimento; se paga, a data efetiva do pagamento)
+      var pd=''; l.nfs.forEach(function(nf){ (nf.parcelas||[]).forEach(function(p){ var d=(p.status==='REALIZADO'&&p.def)?p.def:(p.venc||''); if(d>pd) pd=d; }); });
+      if(pd){
+        if(e.dataPrev===undefined) e.dataPrev = isCli ? (e.data||'') : (e.venc||'');
+        if(isCli) e.data=pd; else e.venc=pd;
+      }
     } else { e.nfFull=false; }
   };
   (db.clients||[]).forEach(function(c){ (c.expenses||[]).forEach(function(e){ each(e,true); }); });
