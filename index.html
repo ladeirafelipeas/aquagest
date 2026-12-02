@@ -286,7 +286,7 @@ body.locked #auth-ov{display:flex} body.locked #app{visibility:hidden}
       <div id="cloud-st" class="cloud-st">Conectando&hellip;</div>
       <button class="btn bs bsm" id="btn-logout" style="width:100%;justify-content:center;font-size:11px;padding:5px 6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.15)">&#128682; Sair</button></div>
     <div style="margin-bottom:8px" id="sb-mode">Dados salvos no navegador &middot; v3.0</div>
-    <div style="margin-bottom:8px;font-size:10px;color:rgba(255,255,255,.35)" id="sb-ver">Versão 01/12/2026 · 18:30</div>
+    <div style="margin-bottom:8px;font-size:10px;color:rgba(255,255,255,.35)" id="sb-ver">Versão 02/12/2026 · 13:30</div>
     <div style="display:flex;gap:6px">
       <button class="btn bs bsm" onclick="exportDB()" style="flex:1;justify-content:center;font-size:11px;padding:5px 6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.15)" title="Baixar backup JSON">&#128190; Exportar</button>
       <label style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 6px;border-radius:var(--rs);font-size:11px;font-weight:500;cursor:pointer;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.15);white-space:nowrap" title="Restaurar backup JSON">&#128229; Importar<input type="file" accept=".json" style="display:none;width:auto" onchange="importDB(this)"></label>
@@ -892,6 +892,22 @@ body.locked #auth-ov{display:flex} body.locked #app{visibility:hidden}
         <option value="ENTREGUE">Entregue</option>
         <option value="TREINADO">Treinado</option>
       </select>
+    </div>
+  </div>
+  <div class="pb" style="padding-bottom:0;padding-top:14px">
+    <div class="pbar">
+      <div class="pbar-lbl">Periodo (data da venda)</div>
+      <div class="pbar-row">
+        <div class="fg" style="flex:0 0 auto"><label>Tipo</label>
+          <select id="rc-pt" class="fl" style="width:auto;min-width:140px">
+            <option value="all">Todo o periodo</option><option value="month">Mes</option><option value="week">Semana</option><option value="custom">Periodo</option>
+          </select>
+        </div>
+        <div class="fg" id="rc-mw" style="display:none;flex:0 0 auto"><label>Mes</label><input type="month" id="rc-m" class="fl" style="width:auto"></div>
+        <div class="fg" id="rc-ww" style="display:none;flex:0 0 auto"><label>Semana (início)</label><input type="date" id="rc-ws" class="fl" style="width:auto"></div>
+        <div class="fg" id="rc-fw" style="display:none;flex:0 0 auto"><label>De</label><input type="date" id="rc-f" class="fl" style="width:auto"></div>
+        <div class="fg" id="rc-tw" style="display:none;flex:0 0 auto"><label>Ate</label><input type="date" id="rc-t" class="fl" style="width:auto"></div>
+      </div>
     </div>
   </div>
   <div class="pb">
@@ -1864,7 +1880,7 @@ function go(p) {
   else if (p==='saldo') { G('saldo-pt').value='month'; G('saldo-m').value=curM(); pSetup('saldo'); renderSaldo(); }
   else if (p==='outras-rec') { if(G('or-m'))G('or-m').value=curM(); pSetup('or'); renderOutrasRec(); }
   else if (p==='metas') initMetas();
-  else if (p==='res-cliente') { renderResCliente(); }
+  else if (p==='res-cliente') { if(!G('rc-m').value) G('rc-m').value=curM(); if(!G('rc-ws').value) G('rc-ws').value=today(); pSetup('rc'); renderResCliente(); }
   else if (p==='cadastros') cadTab('modelos');
   else if (p==='comissoes') renderComissoes();
   else if (p==='comiss-mes') { if(!G('cm-mes').value) G('cm-mes').value=curM(); renderComissMes(); }
@@ -5211,7 +5227,9 @@ function delMetaMes(mes) {
 function renderResCliente() {
   var q = (G('rc-q')?G('rc-q').value.trim().toLowerCase():'');
   var fst = G('rc-st')?G('rc-st').value:'';
+  var rcPr = pRange('rc'), rcFrom = rcPr.from, rcTo = rcPr.to;
   var clients = db.clients.filter(function(c){
+    if((rcFrom||rcTo) && !inRange(cliSaleDate(c), rcFrom, rcTo)) return false;
     if(q && c.nome.toLowerCase().indexOf(q)<0) return false;
     if(fst && cliSt(c)!==fst) return false;
     return true;
@@ -5830,6 +5848,8 @@ document.addEventListener('DOMContentLoaded', function() {
   if(G('ana-results')) G('ana-results').addEventListener('change', function(e){ if(e.target&&e.target.id==='ana-sort'){ anaSort=e.target.value; renderAna(); } });
   if(G('rc-sort')) G('rc-sort').addEventListener('change', renderResCliente);
   if(G('rc-st')) G('rc-st').addEventListener('change', renderResCliente);
+  G('rc-pt').addEventListener('change', function(){ pSetup('rc'); renderResCliente(); });
+  ['rc-m','rc-ws','rc-f','rc-t'].forEach(function(id){ G(id).addEventListener('change', renderResCliente); });
 
   // MANUTENÇÃO
   G('btn-novo-manut').addEventListener('click', function(){ openManutM(null); });
